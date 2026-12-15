@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub gamepadów · animowane pady do OBS</title>
+<style>
+:root{
+  --bg:#0c0d10; --panel:#14161b; --panel2:#1a1d24; --line:#272b35; --txt:#ebe8e2; --mut:#8e929c;
+  --acc:#c8372d; --acc2:#e0573f; --gold:#d6a44c; --ok:#5fb36a; --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+a{color:var(--gold)}
+.wrap{max-width:1480px;margin:0 auto;padding:28px 24px 80px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+h1{margin:0;font-size:30px;letter-spacing:.3px}
+h1 b{color:var(--acc)}
+.sub{color:var(--mut);margin-top:4px;max-width:720px}
+.global{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:6px 8px 6px 16px}
+.global span{color:var(--mut);font-size:13px}
+.seg{display:inline-flex;background:#0f1115;border:1px solid var(--line);border-radius:20px;padding:3px}
+.seg button{background:none;border:0;color:var(--mut);padding:6px 12px;border-radius:16px;cursor:pointer;font-size:13px;font-weight:600}
+.seg button.on{background:var(--acc);color:#fff}
+.info{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:26px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.box h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold)}
+.box ol{margin:0;padding-left:20px}
+.box li{margin:4px 0}
+.box p{margin:6px 0;color:#cfccc5}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl td,.tbl th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+.tbl th{color:var(--mut);font-weight:500}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mut);font-size:13px}
+label.f{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+input[type=text]{width:100%;background:#0f1115;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:13px Consolas,monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.stage{position:relative;aspect-ratio:1344/788;background:radial-gradient(ellipse at 50% 40%,#1d2027 0%,#111317 70%);overflow:hidden}
+.ctrl{position:absolute;left:0;top:0;width:1344px;height:788px;transform-origin:0 0;background-size:1344px 788px;background-repeat:no-repeat}
+.stick{position:absolute;width:157px;height:156px;background-repeat:no-repeat;background-position:-1358px -1px}
+.stick.l{left:389px;top:517px}.stick.r{left:810px;top:516px}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.ttl{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ttl h3{margin:0;font-size:17px}
+.tag{font-size:11.5px;color:var(--gold);border:1px solid #4a3d22;border-radius:10px;padding:1px 8px;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copy{flex:1;background:var(--acc);border:0;color:#fff;font-weight:600;border-radius:9px;padding:10px 12px;cursor:pointer;font-size:14px}
+.copy:hover{background:var(--acc2)}
+.copy.done{background:var(--ok)}
+.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px 12px;cursor:pointer;font-size:13px;text-decoration:none}
+.ghost:hover{border-color:#4a505e}
+.meta{font-size:12px;color:var(--mut)}
+.url{font:11.5px Consolas,monospace;color:#9da2ad;background:#0d0e12;border:1px solid var(--line);border-radius:7px;padding:6px 8px;word-break:break-all;max-height:3.2em;overflow:hidden}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:#20242c;border:1px solid var(--line);border-left:3px solid var(--ok);padding:10px 16px;border-radius:9px;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+footer{margin-top:36px;color:var(--mut);font-size:12.5px;text-align:center}
+@media (max-width:900px){.info{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Hub <b>gamepadów</b></h1>
+      <div class="sub">Animowane nakładki DualSense do <a href="https://gamepadviewer.com/" target="_blank" rel="noopener">gamepadviewer.com</a>. Wybierz pada i wersję, skopiuj link i wklej go w OBS jako źródło przeglądarki.</div>
+    </div>
+    <div class="global"><span>Wersja dla wszystkich:</span><div class="seg" id="gseg"></div></div>
+  </header>
+
+  <section class="info">
+    <div class="box">
+      <h2>Jak dodać do OBS</h2>
+      <ol>
+        <li>Wybierz wersję (400 / 500 / 700 px) i kliknij <b>Kopiuj link do OBS</b>.</li>
+        <li>W OBS: <b>Źródła → + → Przeglądarka</b>, wklej link w pole URL.</li>
+        <li>Pad pojawi się po pierwszym naciśnięciu przycisku na kontrolerze.</li>
+        <li>Pad wyświetla się w źródle dokładnie w szerokości wybranej wersji (400 / 500 / 700 px), bez rozciągania tła. Na scenie zmniejszaj go dalej w OBS, z filtrem skalowania <b>Lanczos</b> (prawy przycisk na źródle → Filtr skalowania).</li>
+      </ol>
+      <p>Przyciski, gałki i podświetlenia działają tak samo w każdej wersji. Wersja ustala rozdzielczość animowanego tła i wielkość pada w źródle (parametr <code>sc</code> w linku).</p>
+    </div>
+    <div class="box">
+      <h2>Którą wersję wybrać?</h2>
+      <table class="tbl">
+        <tr><th>Wersja</th><th>Pad na streamie</th><th>Obciążenie CPU</th></tr>
+        <tr><td><b>400 px</b></td><td>do ~400 px szerokości</td><td>najlżejsza, ~2% rdzenia</td></tr>
+        <tr><td><b>500 px</b></td><td>~400–500 px</td><td>~3% rdzenia</td></tr>
+        <tr><td><b>700 px</b></td><td>~500–700 px</td><td>~5% rdzenia</td></tr>
+      </table>
+      <p style="font-size:13px;color:var(--mut)">Weź wersję równą albo trochę większą niż pad na streamie. Większa nie wygląda lepiej, tylko bardziej obciąża komputer. Animacje mają 15 fps i płynną pętlę bez migotania.</p>
+      <details>
+        <summary>Zaawansowane: parametry linku</summary>
+        <label class="f">Parametry gamepadviewer (przed <code>editcss</code>). Skala <code>sc</code> dobiera się sama do wersji (400 → 0.298, 500 → 0.372, 700 → 0.521). Wpisz tu własne <code>sc=…</code>, jeśli chcesz ją wymusić.</label>
+        <input type="text" id="params">
+        <label class="f">Adres tej strony (używany, gdy otwierasz plik lokalnie)</label>
+        <input type="text" id="base">
+      </details>
+    </div>
+  </section>
+
+  <main class="grid" id="grid"></main>
+  <footer>Pętle i nakładki wygenerowane w panelu Animated Pad · pady oparte na szablonie DualSense Sekiro</footer>
+</div>
+<div class="toast" id="toast">Skopiowano link do OBS</div>
+
+<script>
+const PADS = [
+ {
+  "slug": "wukong_bambusowy_las",
+  "title": "Bambusowy las",
+  "game": "Black Myth: Wukong",
+  "sizes": {
+   "400": "1.5 MB",
+   "500": "2.0 MB",
+   "700": "3.1 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "wukong_potwory",
+  "title": "Wukong i potwory",
+  "game": "Black Myth: Wukong",
+  "sizes": {
+   "400": "1.4 MB",
+   "500": "1.9 MB",
+   "700": "2.9 MB"
+  },
+  "length": 4.3
+ },
+ {
+  "slug": "clair_obscur_33",
+  "title": "Ekspedycja 33",
+  "game": "Clair Obscur: Expedition 33",
+  "sizes": {
+   "400": "1.1 MB",
+   "500": "1.5 MB",
+   "700": "2.3 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "sekiro_vs_isshin",
+  "title": "Sekiro vs Isshin",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.8 MB",
+   "500": "2.4 MB",
+   "700": "3.8 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "sekiro_vs_corrupted_monk",
+  "title": "Sekiro vs Corrupted Monk",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.1 MB",
+   "500": "1.5 MB",
+   "700": "2.5 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "nioh2",
+  "title": "Nioh 2",
+  "game": "Nioh 2",
+  "sizes": {
+   "400": "1.6 MB",
+   "500": "2.1 MB",
+   "700": "3.3 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "sekiro_sowa_drzewo",
+  "title": "Na gałęzi",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.3 MB",
+   "500": "1.7 MB",
+   "700": "2.8 MB"
+  },
+  "length": 4.0
+ },
+ {
+  "slug": "sekiro_dach_waz",
+  "title": "Dach i wąż",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.5 MB",
+   "500": "2.0 MB",
+   "700": "3.2 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "sekiro_jesienny_las",
+  "title": "Jesienny las",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.3 MB",
+   "500": "1.7 MB",
+   "700": "2.7 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "khazan_tapeta",
+  "title": "Khazan",
+  "game": "The First Berserker: Khazan",
+  "sizes": {
+   "400": "1.7 MB",
+   "500": "2.3 MB",
+   "700": "3.7 MB"
+  },
+  "length": 4.2
+ },
+ {
+  "slug": "phantom_blade_deszcz",
+  "title": "Wojownik w deszczu",
+  "game": "Phantom Blade Zero",
+  "sizes": {
+   "400": "1.1 MB",
+   "500": "1.5 MB",
+   "700": "2.3 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "sekiro_vs_sowa",
+  "title": "Sekiro vs Sowa",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.2 MB",
+   "500": "1.6 MB",
+   "700": "2.5 MB"
+  },
+  "length": 3.5
+ }
+];
+const VARIANTS = ["400", "500", "700"];
+const DEF_PARAMS = "p=1&s=5&soffset=28";
+const DEF_BASE = "https://purpellini.github.io/syf/hub_gamepads/";
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+};
+
+const hosted = location.protocol.startsWith("http");
+function baseUrl(){
+  if(hosted) return location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  let b = $("#base").value.trim() || DEF_BASE;
+  return b.endsWith("/") ? b : b + "/";
+}
+function cssUrl(p, v){ return baseUrl() + "pady/" + p.slug + "/styl_" + v + ".css"; }
+// sc = skala calego pada w gamepadviewer. Dopasowana do wersji, zeby tlo bylo wyswietlane 1:1 (bez rozciagania).
+const scFor = v => (Math.round(+v / 1344 * 1000) / 1000).toString();
+function obsUrl(p, v){
+  let params = ($("#params").value.trim() || DEF_PARAMS).replace(/^[?&]+|&+$/g, "");
+  if(!/(^|&)sc=/.test(params)) params += "&sc=" + scFor(v);
+  return "https://gamepadviewer.com/?" + params + "&editcss=" + encodeURIComponent(cssUrl(p, v));
+}
+
+let savedParams = store.get("hub_params", DEF_PARAMS);
+if(savedParams === "p=1&s=5&soffset=28&sc=0.4") savedParams = DEF_PARAMS;
+$("#params").value = savedParams;
+$("#base").value = store.get("hub_base", DEF_BASE);
+if(hosted){ $("#base").value = baseUrl(); $("#base").disabled = true; }
+$("#params").addEventListener("input", e => { store.set("hub_params", e.target.value); refreshAll(); });
+$("#base").addEventListener("input", e => { store.set("hub_base", e.target.value); refreshAll(); });
+
+let globalV = store.get("hub_variant", "400");
+if(!VARIANTS.includes(globalV)) globalV = "400";
+$("#gseg").innerHTML = VARIANTS.map(v => `<button data-v="${v}">${v} px</button>`).join("");
+$("#gseg").onclick = e => { const v = e.target.dataset.v; if(!v) return; globalV = v; store.set("hub_variant", v); cards.forEach(c => c.setV(v)); paintGlobal(); };
+function paintGlobal(){ $("#gseg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === globalV)); }
+paintGlobal();
+
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand("copy"); }catch(_){}
+    ta.remove(); return ok;
+  }
+}
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1800); }
+
+const cards = [];
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if(e.isIntersecting){ const el = e.target; el.style.backgroundImage = `url("${el.dataset.bg}")`; io.unobserve(el); }
+}), {rootMargin: "300px"});
+
+PADS.forEach(p => {
+  const c = document.createElement("article"); c.className = "card";
+  const dir = "pady/" + p.slug + "/";
+  c.innerHTML = `
+    <div class="stage"><div class="ctrl" data-bg="${dir}pad_500.webp">
+      <div class="stick l" style="background-image:url('${dir}dualsense_sekiro2.png')"></div>
+      <div class="stick r" style="background-image:url('${dir}dualsense_sekiro2.png')"></div></div></div>
+    <div class="body">
+      <div class="ttl"><h3>${p.title}</h3><span class="tag">${p.game}</span></div>
+      <div class="row"><div class="seg">${VARIANTS.map(v => `<button data-v="${v}">${v} px</button>`).join("")}</div>
+        <span class="meta"></span></div>
+      <div class="url"></div>
+      <div class="row">
+        <button class="copy">Kopiuj link do OBS</button>
+        <a class="ghost" href="${dir}preview.html" target="_blank" rel="noopener" title="Podgląd z prawdziwym padem / klawiaturą">Test ↗</a>
+        <button class="ghost cssbtn" title="Skopiuj sam link do pliku CSS">CSS</button>
+      </div>
+    </div>`;
+  $("#grid").appendChild(c);
+  const ctrl = c.querySelector(".ctrl"); io.observe(ctrl);
+  const stage = c.querySelector(".stage");
+  new ResizeObserver(() => { ctrl.style.transform = `scale(${stage.clientWidth / 1344})`; }).observe(stage);
+  let v = globalV;
+  const card = {
+    setV(nv){ v = nv; c.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+      c.querySelector(".meta").textContent = `${p.sizes[v]} · ${p.length} s pętla`; c.querySelector(".url").textContent = obsUrl(p, v); },
+    refresh(){ this.setV(v); }
+  };
+  c.querySelector(".seg").onclick = e => { const nv = e.target.dataset.v; if(nv) card.setV(nv); };
+  const btn = c.querySelector(".copy");
+  btn.onclick = async () => {
+    const ok = await copyText(obsUrl(p, v));
+    btn.textContent = ok ? "Skopiowano ✓" : "Nie udało się — skopiuj z pola wyżej"; btn.classList.toggle("done", ok);
+    if(ok) toast(`Skopiowano: ${p.title} · ${v} px`);
+    setTimeout(() => { btn.textContent = "Kopiuj link do OBS"; btn.classList.remove("done"); }, 1800);
+  };
+  c.querySelector(".cssbtn").onclick = async () => { if(await copyText(cssUrl(p, v))) toast("Skopiowano link do CSS"); };
+  card.setV(v); cards.push(card);
+});
+function refreshAll(){ cards.forEach(c => c.refresh()); }
+</script>
+</body>
+</html>
