@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub gamepadów · Xbox · animowane pady do OBS</title>
+<style>
+:root{
+  --bg:#0c0d10; --panel:#14161b; --panel2:#1a1d24; --line:#272b35; --txt:#ebe8e2; --mut:#8e929c;
+  --acc:#2f9e44; --acc2:#40b356; --gold:#d6a44c; --ok:#5fb36a; --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+a{color:var(--gold)}
+.wrap{max-width:1480px;margin:0 auto;padding:28px 24px 80px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+h1{margin:0;font-size:30px;letter-spacing:.3px}
+h1 b{color:var(--acc)}
+.sub{color:var(--mut);margin-top:4px;max-width:720px}
+.global{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:6px 8px 6px 16px}
+.global span{color:var(--mut);font-size:13px}
+.seg{display:inline-flex;background:#0f1115;border:1px solid var(--line);border-radius:20px;padding:3px}
+.seg button{background:none;border:0;color:var(--mut);padding:6px 12px;border-radius:16px;cursor:pointer;font-size:13px;font-weight:600}
+.seg button.on{background:var(--acc);color:#fff}
+.info{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:26px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.box h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold)}
+.box ol{margin:0;padding-left:20px}
+.box li{margin:4px 0}
+.box p{margin:6px 0;color:#cfccc5}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl td,.tbl th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+.tbl th{color:var(--mut);font-weight:500}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mut);font-size:13px}
+label.f{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+input[type=text]{width:100%;background:#0f1115;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:13px Consolas,monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.stage{position:relative;aspect-ratio:2048/1242;background:radial-gradient(ellipse at 50% 40%,#1d2027 0%,#111317 70%);overflow:hidden}
+.ctrl{position:absolute;left:0;top:0;width:2048px;height:1242px;transform-origin:0 0;background-size:2048px 1242px;background-repeat:no-repeat}
+.stick{position:absolute;width:244px;height:244px;background-repeat:no-repeat;background-position:-1565px -1243px}
+.stick.l{left:318px;top:546px}.stick.r{left:1191px;top:824px}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.ttl{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ttl h3{margin:0;font-size:17px}
+.tag{font-size:11.5px;color:var(--gold);border:1px solid #4a3d22;border-radius:10px;padding:1px 8px;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copy{flex:1;background:var(--acc);border:0;color:#fff;font-weight:600;border-radius:9px;padding:10px 12px;cursor:pointer;font-size:14px}
+.copy:hover{background:var(--acc2)}
+.copy.done{background:var(--ok)}
+.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px 12px;cursor:pointer;font-size:13px;text-decoration:none}
+.ghost:hover{border-color:#4a505e}
+.meta{font-size:12px;color:var(--mut)}
+.url{font:11.5px Consolas,monospace;color:#9da2ad;background:#0d0e12;border:1px solid var(--line);border-radius:7px;padding:6px 8px;word-break:break-all;max-height:3.2em;overflow:hidden}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:#20242c;border:1px solid var(--line);border-left:3px solid var(--ok);padding:10px 16px;border-radius:9px;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+footer{margin-top:36px;color:var(--mut);font-size:12.5px;text-align:center}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.filters button{background:var(--panel);border:1px solid var(--line);color:var(--mut);border-radius:18px;padding:6px 13px;cursor:pointer;font-size:13px;font-weight:600}
+.filters button:hover{border-color:#4a505e;color:var(--txt)}
+.filters button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.filters button i{font-style:normal;opacity:.7;margin-left:5px;font-weight:500}
+.plat{display:inline-flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:4px;margin-bottom:16px}
+.plat a{padding:7px 20px;border-radius:24px;color:var(--mut);text-decoration:none;font-weight:700;font-size:14px;letter-spacing:.3px}
+.plat a:hover{color:var(--txt)}
+.plat a.on{background:var(--acc);color:#fff}
+@media (max-width:900px){.info{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="plat"><a href="index.html">PlayStation</a><a href="index-xbox.html" class="on">Xbox</a></nav>
+  <header>
+    <div>
+      <h1>Hub <b>gamepadów</b></h1>
+      <div class="sub">Animowane nakładki Xbox do <a href="https://gamepadviewer.com/" target="_blank" rel="noopener">gamepadviewer.com</a>. Wybierz pada i wersję, skopiuj link i wklej go w OBS jako źródło przeglądarki.</div>
+    </div>
+    <div class="global"><span>Wersja dla wszystkich:</span><div class="seg" id="gseg"></div></div>
+  </header>
+
+  <section class="info">
+    <div class="box">
+      <h2>Jak dodać do OBS</h2>
+      <ol>
+        <li>Wybierz wersję (400 / 500 / 700 / 900 px) i kliknij <b>Kopiuj link do OBS</b>.</li>
+        <li>W OBS: <b>Źródła → + → Przeglądarka</b>, wklej link w pole URL i ustaw <b>szerokość i wysokość</b> z tabelki obok (np. 402 × 244 dla wersji 400). Gamepadviewer stawia pada na środku źródła, więc przy tych wymiarach mieści się idealnie, bez pustych brzegów.</li>
+        <li>Pad pojawi się po pierwszym naciśnięciu przycisku na kontrolerze.</li>
+        <li>Na scenie zmniejszaj pada, ciągnąc za <b>róg</b> źródła (nie za bok, bo to go spłaszcza). Jeśli wygląda na ściśnięty: prawy przycisk → <b>Przekształć → Resetuj przekształcenie</b> (Ctrl+R) i przeskaluj od nowa. Ustaw filtr skalowania <b>Lanczos</b>.</li>
+      </ol>
+      <p>Przyciski, gałki i podświetlenia działają tak samo w każdej wersji. Wersja ustala rozdzielczość animowanego tła i wielkość pada w źródle (parametr <code>sc</code> w linku).</p>
+    </div>
+    <div class="box">
+      <h2>Którą wersję wybrać?</h2>
+      <table class="tbl">
+        <tr><th>Wersja</th><th>Źródło w OBS</th><th>Pad na streamie</th><th>CPU</th></tr>
+        <tr><td><b>400 px</b></td><td><b>402 × 244</b></td><td>do ~400 px</td><td>~2%</td></tr>
+        <tr><td><b>500 px</b></td><td><b>502 × 305</b></td><td>~400–500 px</td><td>~3%</td></tr>
+        <tr><td><b>700 px</b></td><td><b>702 × 427</b></td><td>~500–700 px</td><td>~5%</td></tr>
+        <tr><td><b>900 px</b></td><td><b>902 × 547</b></td><td>~700–900 px</td><td>~9%</td></tr>
+      </table>
+      <p style="font-size:13px;color:var(--mut)">Weź wersję równą albo trochę większą niż pad na streamie. Większa nie wygląda lepiej, tylko bardziej obciąża komputer. Animacje mają 15 fps i płynną pętlę bez migotania.</p>
+      <details>
+        <summary>Zaawansowane: parametry linku</summary>
+        <label class="f">Parametry gamepadviewer (przed <code>editcss</code>). Skala <code>sc</code> dobiera się sama do wersji (400 → 0.195, 500 → 0.244, 700 → 0.342, 900 → 0.439). Wpisz tu własne <code>sc=…</code>, jeśli chcesz ją wymusić.</label>
+        <input type="text" id="params">
+        <label class="f">Adres tej strony (używany, gdy otwierasz plik lokalnie)</label>
+        <input type="text" id="base">
+      </details>
+    </div>
+  </section>
+
+  <nav class="filters" id="filters"></nav>
+  <main class="grid" id="grid"></main>
+  <footer>Pętle i nakładki wygenerowane w panelu Animated Pad · pady oparte na szablonie Xbox</footer>
+</div>
+<div class="toast" id="toast">Skopiowano link do OBS</div>
+
+<script>
+const PADS = [
+ {
+  "slug": "wukong_bambusowy_las",
+  "title": "Bambusowy las",
+  "game": "Black Myth: Wukong",
+  "sizes": {
+   "400": "1.5 MB",
+   "500": "2.0 MB",
+   "700": "3.3 MB",
+   "900": "4.6 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "wukong_potwory",
+  "title": "Wukong",
+  "game": "Black Myth: Wukong",
+  "sizes": {
+   "400": "1.4 MB",
+   "500": "1.9 MB",
+   "700": "3.0 MB",
+   "900": "4.1 MB"
+  },
+  "length": 4.3
+ },
+ {
+  "slug": "clair_obscur_33",
+  "title": "Ekspedycja 33",
+  "game": "Clair Obscur: Expedition 33",
+  "sizes": {
+   "400": "1.2 MB",
+   "500": "1.6 MB",
+   "700": "2.6 MB",
+   "900": "3.6 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "sekiro_vs_isshin",
+  "title": "Sekiro vs Isshin",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.9 MB",
+   "500": "2.5 MB",
+   "700": "4.2 MB",
+   "900": "6.0 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "sekiro_vs_corrupted_monk",
+  "title": "Sekiro vs Corrupted Monk",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.2 MB",
+   "500": "1.7 MB",
+   "700": "2.8 MB",
+   "900": "4.0 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "nioh2",
+  "title": "Nioh 2",
+  "game": "Nioh 2",
+  "sizes": {
+   "400": "1.6 MB",
+   "500": "2.2 MB",
+   "700": "3.4 MB",
+   "900": "4.6 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "sekiro_sowa_drzewo",
+  "title": "Na gałęzi",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.3 MB",
+   "500": "1.8 MB",
+   "700": "3.0 MB",
+   "900": "4.2 MB"
+  },
+  "length": 4.0
+ },
+ {
+  "slug": "sekiro_dach_waz",
+  "title": "Sekiro i wąż",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.5 MB",
+   "500": "2.1 MB",
+   "700": "3.3 MB",
+   "900": "4.6 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "sekiro_jesienny_las",
+  "title": "Jesienny las",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.3 MB",
+   "500": "1.8 MB",
+   "700": "2.8 MB",
+   "900": "3.9 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "khazan_tapeta",
+  "title": "Khazan",
+  "game": "The First Berserker: Khazan",
+  "sizes": {
+   "400": "1.7 MB",
+   "500": "2.4 MB",
+   "700": "3.9 MB",
+   "900": "5.5 MB"
+  },
+  "length": 4.2
+ },
+ {
+  "slug": "phantom_blade_deszcz",
+  "title": "Soul w deszczu",
+  "game": "Phantom Blade Zero",
+  "sizes": {
+   "400": "1.2 MB",
+   "500": "1.6 MB",
+   "700": "2.6 MB",
+   "900": "3.5 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "sekiro_vs_sowa",
+  "title": "Sekiro vs Sowa",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.3 MB",
+   "500": "1.7 MB",
+   "700": "2.7 MB",
+   "900": "3.6 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "hirata_w_plomieniach",
+  "title": "Płonąca posiadłość Hirata",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.7 MB",
+   "500": "2.3 MB",
+   "700": "3.6 MB",
+   "900": "4.9 MB"
+  },
+  "length": 4.7
+ },
+ {
+  "slug": "tsushima_czerwony_brzeg",
+  "title": "Czerwony brzeg",
+  "game": "Ghost of Tsushima",
+  "sizes": {
+   "400": "1.0 MB",
+   "500": "1.4 MB",
+   "700": "2.1 MB",
+   "900": "2.9 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "rycerz_plonace_ruiny",
+  "title": "Rycerz w płonących ruinach",
+  "game": "Dark fantasy",
+  "sizes": {
+   "400": "1.3 MB",
+   "500": "1.8 MB",
+   "700": "3.1 MB",
+   "900": "4.5 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "nier_2b_wiatr",
+  "title": "2B na wietrze",
+  "game": "NieR: Automata",
+  "sizes": {
+   "400": "1.4 MB",
+   "500": "1.8 MB",
+   "700": "2.7 MB",
+   "900": "3.7 MB"
+  },
+  "length": 4.8
+ },
+ {
+  "slug": "tlou2_ellie_wodospad",
+  "title": "Ellie nad wodospadem",
+  "game": "The Last of Us Part II",
+  "sizes": {
+   "400": "1.2 MB",
+   "500": "1.6 MB",
+   "700": "2.5 MB",
+   "900": "3.6 MB"
+  },
+  "length": 4.1
+ },
+ {
+  "slug": "sekiro_ostatni_pojedynek",
+  "title": "Ostatni pojedynek",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.0 MB",
+   "500": "1.4 MB",
+   "700": "2.2 MB",
+   "900": "3.0 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "sekiro_genichiro_tusz",
+  "title": "Genichiro – tusz",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.6 MB",
+   "500": "2.2 MB",
+   "700": "3.6 MB",
+   "900": "5.1 MB"
+  },
+  "length": 4.5
+ },
+ {
+  "slug": "bloodborne_obecnosc_ksiezyca",
+  "title": "Obecność Księżyca",
+  "game": "Bloodborne",
+  "sizes": {
+   "400": "1.5 MB",
+   "500": "1.9 MB",
+   "700": "3.0 MB",
+   "900": "4.1 MB"
+  },
+  "length": 4.8
+ },
+ {
+  "slug": "sekiro_lady_emma",
+  "title": "Lady Emma",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.3 MB",
+   "500": "1.7 MB",
+   "700": "2.5 MB",
+   "900": "3.5 MB"
+  },
+  "length": 4.8
+ },
+ {
+  "slug": "phantom_blade_ronin",
+  "title": "Samotny ronin",
+  "game": "Phantom Blade Zero",
+  "sizes": {
+   "400": "1.0 MB",
+   "500": "1.4 MB",
+   "700": "2.1 MB",
+   "900": "2.9 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "sekiro_wilk_w_popiolach",
+  "title": "Wilk w popiołach",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.5 MB",
+   "500": "1.9 MB",
+   "700": "3.0 MB",
+   "900": "4.2 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "sekiro_genichiro_we_mgle",
+  "title": "Genichiro we mgle",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "0.9 MB",
+   "500": "1.2 MB",
+   "700": "1.9 MB",
+   "900": "2.5 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "sekiro_czarno_bialy_pojedynek",
+  "title": "Czarno-biały pojedynek z Genichiro",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.0 MB",
+   "500": "1.3 MB",
+   "700": "2.1 MB",
+   "900": "3.0 MB"
+  },
+  "length": 3.5
+ },
+ {
+  "slug": "naraka_nier_miecz",
+  "title": "Miecz wśród lilii",
+  "game": "Naraka × NieR",
+  "sizes": {
+   "400": "1.5 MB",
+   "500": "2.0 MB",
+   "700": "3.2 MB",
+   "900": "4.4 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "bloodborne_lowca_ksiezyc",
+  "title": "Łowca pod czerwonym księżycem",
+  "game": "Bloodborne",
+  "sizes": {
+   "400": "1.6 MB",
+   "500": "2.1 MB",
+   "700": "3.2 MB",
+   "900": "4.5 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "spiderman_miles_miasto",
+  "title": "Miles w nocnym mieście",
+  "game": "Marvel's Spider-Man",
+  "sizes": {
+   "400": "1.6 MB",
+   "500": "2.2 MB",
+   "700": "3.4 MB",
+   "900": "4.6 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "spiderman_symbiont",
+  "title": "Symbiont w deszczu",
+  "game": "Marvel's Spider-Man 2",
+  "sizes": {
+   "400": "1.5 MB",
+   "500": "2.0 MB",
+   "700": "3.0 MB",
+   "900": "4.2 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "sekiro_wilk_w_plomieniach",
+  "title": "Wilk w płomieniach",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.8 MB",
+   "500": "2.3 MB",
+   "700": "3.6 MB",
+   "900": "4.9 MB"
+  },
+  "length": 5.0
+ },
+ {
+  "slug": "sekiro_skok_na_mniszke",
+  "title": "Skok na Mniszkę",
+  "game": "Sekiro",
+  "sizes": {
+   "400": "1.8 MB",
+   "500": "2.4 MB",
+   "700": "4.0 MB",
+   "900": "5.8 MB"
+  },
+  "length": 4.8
+ }
+];
+const VARIANTS = ["400", "500", "700", "900"];
+const DEF_PARAMS = "p=1&s=1&soffset=40";
+const DEF_BASE = "https://purpellini.github.io/syf/pad_trans/hub_gamepads/";
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+};
+
+const hosted = location.protocol.startsWith("http");
+function baseUrl(){
+  if(hosted) return location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  let b = $("#base").value.trim() || DEF_BASE;
+  return b.endsWith("/") ? b : b + "/";
+}
+function cssUrl(p, v){ return baseUrl() + "pady_xbox/" + p.slug + "/styl_" + v + ".css"; }
+// sc = skala calego pada w gamepadviewer. Dopasowana do wersji, zeby tlo bylo wyswietlane 1:1 (bez rozciagania).
+const scFor = v => (Math.round(+v / 2048 * 1000) / 1000).toString();
+const OBS_SIZE = {"400": "402 × 244", "500": "502 × 305", "700": "702 × 427", "900": "902 × 547"};
+function obsUrl(p, v){
+  let params = ($("#params").value.trim() || DEF_PARAMS).replace(/^[?&]+|&+$/g, "");
+  if(!/(^|&)sc=/.test(params)) params += "&sc=" + scFor(v);
+  return "https://gamepadviewer.com/?" + params + "&editcss=" + encodeURIComponent(cssUrl(p, v));
+}
+
+let savedParams = store.get("hub_params_xbox", DEF_PARAMS);
+if(savedParams === "p=1&s=5&soffset=28&sc=0.4") savedParams = DEF_PARAMS;
+$("#params").value = savedParams;
+$("#base").value = store.get("hub_base", DEF_BASE);
+if(hosted){ $("#base").value = baseUrl(); $("#base").disabled = true; }
+$("#params").addEventListener("input", e => { store.set("hub_params_xbox", e.target.value); refreshAll(); });
+$("#base").addEventListener("input", e => { store.set("hub_base", e.target.value); refreshAll(); });
+
+let globalV = store.get("hub_variant_v2", "500");
+if(!VARIANTS.includes(globalV)) globalV = "500";
+$("#gseg").innerHTML = VARIANTS.map(v => `<button data-v="${v}">${v} px</button>`).join("");
+$("#gseg").onclick = e => { const v = e.target.dataset.v; if(!v) return; globalV = v; store.set("hub_variant_v2", v); cards.forEach(c => c.setV(v)); paintGlobal(); };
+function paintGlobal(){ $("#gseg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === globalV)); }
+paintGlobal();
+
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand("copy"); }catch(_){}
+    ta.remove(); return ok;
+  }
+}
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1800); }
+
+const cards = [];
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if(e.isIntersecting){ const el = e.target; el.style.backgroundImage = `url("${el.dataset.bg}")`; io.unobserve(el); }
+}), {rootMargin: "300px"});
+
+PADS.forEach(p => {
+  const c = document.createElement("article"); c.className = "card";
+  const dir = "pady_xbox/" + p.slug + "/";
+  c.innerHTML = `
+    <div class="stage"><div class="ctrl" data-bg="${dir}pad_500.webp">
+      <div class="stick l" style="background-image:url('${dir}xbox-controller.png')"></div>
+      <div class="stick r" style="background-image:url('${dir}xbox-controller.png')"></div></div></div>
+    <div class="body">
+      <div class="ttl"><h3>${p.title}</h3><span class="tag">${p.game}</span></div>
+      <div class="row"><div class="seg">${VARIANTS.map(v => `<button data-v="${v}">${v} px</button>`).join("")}</div>
+        <span class="meta"></span></div>
+      <div class="url"></div>
+      <div class="row">
+        <button class="copy">Kopiuj link do OBS</button>
+        <a class="ghost" href="${dir}preview.html" target="_blank" rel="noopener" title="Podgląd z prawdziwym padem / klawiaturą">Test ↗</a>
+        <button class="ghost cssbtn" title="Skopiuj sam link do pliku CSS">CSS</button>
+      </div>
+    </div>`;
+  $("#grid").appendChild(c);
+  const ctrl = c.querySelector(".ctrl"); io.observe(ctrl);
+  const stage = c.querySelector(".stage");
+  new ResizeObserver(() => { ctrl.style.transform = `scale(${stage.clientWidth / 2048})`; }).observe(stage);
+  let v = globalV;
+  const card = {
+    setV(nv){ v = nv; c.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+      c.querySelector(".meta").textContent = `źródło OBS ${OBS_SIZE[v]} · ${p.sizes[v]}`; c.querySelector(".url").textContent = obsUrl(p, v); },
+    refresh(){ this.setV(v); }
+  };
+  c.querySelector(".seg").onclick = e => { const nv = e.target.dataset.v; if(nv) card.setV(nv); };
+  const btn = c.querySelector(".copy");
+  btn.onclick = async () => {
+    const ok = await copyText(obsUrl(p, v));
+    btn.textContent = ok ? "Skopiowano ✓" : "Nie udało się — skopiuj z pola wyżej"; btn.classList.toggle("done", ok);
+    if(ok) toast(`Skopiowano: ${p.title} · ${v} px`);
+    setTimeout(() => { btn.textContent = "Kopiuj link do OBS"; btn.classList.remove("done"); }, 1800);
+  };
+  c.querySelector(".cssbtn").onclick = async () => { if(await copyText(cssUrl(p, v))) toast("Skopiowano link do CSS"); };
+  card.el = c; card.game = p.game;
+  card.setV(v); cards.push(card);
+});
+
+// filtr po grze
+const counts = {}; PADS.forEach(p => counts[p.game] = (counts[p.game] || 0) + 1);
+const games = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, "pl"));
+let curGame = "";
+$("#filters").innerHTML = `<button data-g="">Wszystkie<i>${PADS.length}</i></button>` +
+  games.map(g => `<button data-g="${g}">${g}<i>${counts[g]}</i></button>`).join("");
+function paintFilter(){
+  $("#filters").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.g === curGame));
+  cards.forEach(c => c.el.style.display = (!curGame || c.game === curGame) ? "" : "none");
+}
+$("#filters").onclick = e => { const b = e.target.closest("button"); if(!b) return; curGame = b.dataset.g; paintFilter(); };
+paintFilter();
+function refreshAll(){ cards.forEach(c => c.refresh()); }
+</script>
+</body>
+</html>

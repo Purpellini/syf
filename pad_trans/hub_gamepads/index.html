@@ -61,11 +61,16 @@ footer{margin-top:36px;color:var(--mut);font-size:12.5px;text-align:center}
 .filters button:hover{border-color:#4a505e;color:var(--txt)}
 .filters button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .filters button i{font-style:normal;opacity:.7;margin-left:5px;font-weight:500}
+.plat{display:inline-flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:4px;margin-bottom:16px}
+.plat a{padding:7px 20px;border-radius:24px;color:var(--mut);text-decoration:none;font-weight:700;font-size:14px;letter-spacing:.3px}
+.plat a:hover{color:var(--txt)}
+.plat a.on{background:var(--acc);color:#fff}
 @media (max-width:900px){.info{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="plat"><a href="index.html" class="on">PlayStation</a><a href="index-xbox.html">Xbox</a></nav>
   <header>
     <div>
       <h1>Hub <b>gamepadów</b></h1>
