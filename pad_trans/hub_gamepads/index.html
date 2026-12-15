@@ -272,10 +272,10 @@ if(hosted){ $("#base").value = baseUrl(); $("#base").disabled = true; }
 $("#params").addEventListener("input", e => { store.set("hub_params", e.target.value); refreshAll(); });
 $("#base").addEventListener("input", e => { store.set("hub_base", e.target.value); refreshAll(); });
 
-let globalV = store.get("hub_variant", "400");
-if(!VARIANTS.includes(globalV)) globalV = "400";
+let globalV = store.get("hub_variant_v2", "500");
+if(!VARIANTS.includes(globalV)) globalV = "500";
 $("#gseg").innerHTML = VARIANTS.map(v => `<button data-v="${v}">${v} px</button>`).join("");
-$("#gseg").onclick = e => { const v = e.target.dataset.v; if(!v) return; globalV = v; store.set("hub_variant", v); cards.forEach(c => c.setV(v)); paintGlobal(); };
+$("#gseg").onclick = e => { const v = e.target.dataset.v; if(!v) return; globalV = v; store.set("hub_variant_v2", v); cards.forEach(c => c.setV(v)); paintGlobal(); };
 function paintGlobal(){ $("#gseg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === globalV)); }
 paintGlobal();
 
