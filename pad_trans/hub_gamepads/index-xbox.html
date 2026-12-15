@@ -492,7 +492,7 @@ const PADS = [
  }
 ];
 const VARIANTS = ["400", "500", "700", "900"];
-const DEF_PARAMS = "p=1&s=1&soffset=40";
+const DEF_PARAMS = "p=1&s=1&soffset=29";
 const DEF_BASE = "https://purpellini.github.io/syf/pad_trans/hub_gamepads/";
 const $ = s => document.querySelector(s);
 const store = {
@@ -517,7 +517,7 @@ function obsUrl(p, v){
 }
 
 let savedParams = store.get("hub_params_xbox", DEF_PARAMS);
-if(savedParams === "p=1&s=5&soffset=28&sc=0.4") savedParams = DEF_PARAMS;
+if(/soffset=40/.test(savedParams)) savedParams = savedParams.replace("soffset=40", "soffset=29");
 $("#params").value = savedParams;
 $("#base").value = store.get("hub_base", DEF_BASE);
 if(hosted){ $("#base").value = baseUrl(); $("#base").disabled = true; }
