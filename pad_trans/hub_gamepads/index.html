@@ -74,19 +74,19 @@ footer{margin-top:36px;color:var(--mut);font-size:12.5px;text-align:center}
       <h2>Jak dodać do OBS</h2>
       <ol>
         <li>Wybierz wersję (400 / 500 / 700 px) i kliknij <b>Kopiuj link do OBS</b>.</li>
-        <li>W OBS: <b>Źródła → + → Przeglądarka</b>, wklej link w pole URL.</li>
+        <li>W OBS: <b>Źródła → + → Przeglądarka</b>, wklej link w pole URL i ustaw <b>szerokość i wysokość</b> z tabelki obok (np. 402 × 236 dla wersji 400). Gamepadviewer stawia pada na środku źródła, więc przy tych wymiarach mieści się idealnie, bez pustych brzegów.</li>
         <li>Pad pojawi się po pierwszym naciśnięciu przycisku na kontrolerze.</li>
-        <li>Pad wyświetla się w źródle dokładnie w szerokości wybranej wersji (400 / 500 / 700 px), bez rozciągania tła. Na scenie zmniejszaj go dalej w OBS, z filtrem skalowania <b>Lanczos</b> (prawy przycisk na źródle → Filtr skalowania).</li>
+        <li>Na scenie zmniejszaj pada, ciągnąc za <b>róg</b> źródła (nie za bok, bo to go spłaszcza). Jeśli wygląda na ściśnięty: prawy przycisk → <b>Przekształć → Resetuj przekształcenie</b> (Ctrl+R) i przeskaluj od nowa. Ustaw filtr skalowania <b>Lanczos</b>.</li>
       </ol>
       <p>Przyciski, gałki i podświetlenia działają tak samo w każdej wersji. Wersja ustala rozdzielczość animowanego tła i wielkość pada w źródle (parametr <code>sc</code> w linku).</p>
     </div>
     <div class="box">
       <h2>Którą wersję wybrać?</h2>
       <table class="tbl">
-        <tr><th>Wersja</th><th>Pad na streamie</th><th>Obciążenie CPU</th></tr>
-        <tr><td><b>400 px</b></td><td>do ~400 px szerokości</td><td>najlżejsza, ~2% rdzenia</td></tr>
-        <tr><td><b>500 px</b></td><td>~400–500 px</td><td>~3% rdzenia</td></tr>
-        <tr><td><b>700 px</b></td><td>~500–700 px</td><td>~5% rdzenia</td></tr>
+        <tr><th>Wersja</th><th>Źródło w OBS</th><th>Pad na streamie</th><th>CPU</th></tr>
+        <tr><td><b>400 px</b></td><td><b>402 × 236</b></td><td>do ~400 px</td><td>~2%</td></tr>
+        <tr><td><b>500 px</b></td><td><b>502 × 295</b></td><td>~400–500 px</td><td>~3%</td></tr>
+        <tr><td><b>700 px</b></td><td><b>702 × 412</b></td><td>~500–700 px</td><td>~5%</td></tr>
       </table>
       <p style="font-size:13px;color:var(--mut)">Weź wersję równą albo trochę większą niż pad na streamie. Większa nie wygląda lepiej, tylko bardziej obciąża komputer. Animacje mają 15 fps i płynną pętlę bez migotania.</p>
       <details>
@@ -241,7 +241,7 @@ const PADS = [
 ];
 const VARIANTS = ["400", "500", "700"];
 const DEF_PARAMS = "p=1&s=5&soffset=28";
-const DEF_BASE = "https://purpellini.github.io/syf/hub_gamepads/";
+const DEF_BASE = "https://purpellini.github.io/syf/pad_trans/hub_gamepads/";
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d){ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } },
@@ -257,6 +257,7 @@ function baseUrl(){
 function cssUrl(p, v){ return baseUrl() + "pady/" + p.slug + "/styl_" + v + ".css"; }
 // sc = skala calego pada w gamepadviewer. Dopasowana do wersji, zeby tlo bylo wyswietlane 1:1 (bez rozciagania).
 const scFor = v => (Math.round(+v / 1344 * 1000) / 1000).toString();
+const OBS_SIZE = {"400": "402 × 236", "500": "502 × 295", "700": "702 × 412"};
 function obsUrl(p, v){
   let params = ($("#params").value.trim() || DEF_PARAMS).replace(/^[?&]+|&+$/g, "");
   if(!/(^|&)sc=/.test(params)) params += "&sc=" + scFor(v);
@@ -318,7 +319,7 @@ PADS.forEach(p => {
   let v = globalV;
   const card = {
     setV(nv){ v = nv; c.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
-      c.querySelector(".meta").textContent = `${p.sizes[v]} · ${p.length} s pętla`; c.querySelector(".url").textContent = obsUrl(p, v); },
+      c.querySelector(".meta").textContent = `źródło OBS ${OBS_SIZE[v]} · ${p.sizes[v]}`; c.querySelector(".url").textContent = obsUrl(p, v); },
     refresh(){ this.setV(v); }
   };
   c.querySelector(".seg").onclick = e => { const nv = e.target.dataset.v; if(nv) card.setV(nv); };
