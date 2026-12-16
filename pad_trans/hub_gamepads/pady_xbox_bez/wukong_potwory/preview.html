@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Xbox Overlay - Podgląd na żywo</title>
+    <style>
+        /* ==========================================================================
+           GamepadViewer DS4 Base Styles (Oryginalne style bazowe z gamepadviewer.com)
+           ========================================================================== */
+        .controller {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            margin-top: 0px !important;
+            margin-left: 0px !important;
+        }
+
+        .xbox .triggers { position: absolute; left: 152px; top: 0px; }
+        .xbox .bumpers { position: absolute; left: 107px; top: 129px; }
+        .xbox .arrows { position: absolute; left: 306px; top: 264px; }
+        .xbox .abxy { position: absolute; left: 488px; top: 192px; }
+        .xbox .sticks { position: absolute; left: 144px; top: 239px; }
+        .xbox .dpad { position: absolute !important; }
+        .xbox span { position: absolute; }
+        .xbox .button.pressed, .xbox .face.pressed { opacity: 1; }
+        .xbox .button, .xbox .face, .xbox .trigger, .xbox .bumper, .xbox .back, .xbox .start, .xbox .meta { cursor: pointer; }
+    </style>
+    <!-- Ładujemy arkusz styl_sekiro.css -->
+    <link rel="stylesheet" href="styl_500.css">
+
+    <style>
+        /* Stylistyka interfejsu testowego */
+        html, body {
+            background: #141419;
+            color: #eee;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .ui-panel {
+            position: fixed;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 20, 25, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 10px 22px;
+            border-radius: 30px;
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 13px;
+            z-index: 9999;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #f44336;
+            box-shadow: 0 0 8px #f44336;
+            transition: 0.3s;
+        }
+        .status-dot.active {
+            background: #4caf50;
+            box-shadow: 0 0 8px #4caf50;
+        }
+
+        select, button {
+            background: #2a2a35;
+            color: #fff;
+            border: 1px solid #444;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover, select:hover {
+            background: #3a3a48;
+            border-color: #666;
+        }
+
+        /* Dolny pasek diagnostyczny */
+        .debug-bar {
+            position: fixed;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 10, 15, 0.75);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: #aaa;
+            font-family: monospace;
+            z-index: 9999;
+            pointer-events: none;
+            letter-spacing: 0.5px;
+        }
+
+        /* Kontener sceny */
+        #viewport {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ui-panel">
+        <div class="status-indicator">
+            <span class="status-dot" id="dot"></span>
+            <span id="status">Podłącz pada i wciśnij dowolny przycisk...</span>
+        </div>
+
+        <div>
+            <label for="variant">Tło: </label>
+            <select id="variant" onchange="switchBg(this.value)">
+                <option value="pad_500.webp">500px 15fps (1.87 MB)</option>
+                <option value="pad_700.webp">700px 15fps (2.90 MB)</option>
+                <option value="pad_900.webp">900px 15fps (3.98 MB)</option>
+                <option value="pad_400.webp">400px 15fps (1.40 MB)</option>
+            </select>
+        </div>
+
+        <button onclick="toggleBg()">Przełącz tło (Ciemne / Przezroczyste)</button>
+    </div>
+
+    <div class="debug-bar" id="debug">Aktywne: brak</div>
+
+    <div id="viewport">
+        <!-- Dokładna struktura DOM jak na gamepadviewer.com -->
+        <div class="controller xbox" id="controller">
+            <div class="triggers">
+                <span class="trigger left" id="t-left"></span>
+                <span class="trigger right" id="t-right"></span>
+            </div>
+
+            <div class="bumpers">
+                <span class="bumper left" id="b-left"></span>
+                <span class="bumper right" id="b-right"></span>
+            </div>
+
+            <span class="meta" id="btn-meta"></span>
+
+            <div class="arrows">
+                <span class="back" id="btn-back"></span>
+                <span class="start" id="btn-start"></span>
+            </div>
+
+            <div class="abxy">
+                <span class="button a" id="btn-a"></span>
+                <span class="button b" id="btn-b"></span>
+                <span class="button x" id="btn-x"></span>
+                <span class="button y" id="btn-y"></span>
+            </div>
+
+            <div class="sticks">
+                <span class="stick left" id="stick-left"></span>
+                <span class="stick right" id="stick-right"></span>
+            </div>
+
+            <div class="dpad">
+                <span class="face up" id="dpad-up"></span>
+                <span class="face down" id="dpad-down"></span>
+                <span class="face left" id="dpad-left"></span>
+                <span class="face right" id="dpad-right"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchBg(src) {
+            const ctrl = document.getElementById('controller');
+            ctrl.style.backgroundImage = `url(${src})`;
+            if (src.endsWith('.png')) {
+                ctrl.style.backgroundPosition = '0 0';
+                ctrl.style.backgroundSize = 'auto';
+            } else {
+                ctrl.style.backgroundPosition = '0 0';
+                ctrl.style.backgroundSize = '2048px 1242px';
+            }
+        }
+
+        function toggleBg() {
+            const b = document.body;
+            b.style.background = (b.style.background === 'transparent') ? '#141419' : 'transparent';
+        }
+
+        const STICK_OFFSET = 29;
+
+        function pollGamepad() {
+            const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+            let pad = null;
+            for (let i = 0; i < gamepads.length; i++) {
+                if (gamepads[i]) {
+                    pad = gamepads[i];
+                    break;
+                }
+            }
+
+            const dot = document.getElementById('dot');
+            const status = document.getElementById('status');
+            const debug = document.getElementById('debug');
+
+            if (pad) {
+                dot.classList.add('active');
+                status.textContent = `Aktywny: ${pad.id.substring(0, 32)}`;
+
+                const activeInputs = [];
+
+                // 1. ABXY (0: Cross, 1: Circle, 2: Square, 3: Triangle)
+                setPressed('btn-a', pad.buttons[0]?.pressed);
+                setPressed('btn-b', pad.buttons[1]?.pressed);
+                setPressed('btn-x', pad.buttons[2]?.pressed);
+                setPressed('btn-y', pad.buttons[3]?.pressed);
+                if (pad.buttons[0]?.pressed) activeInputs.push('X');
+                if (pad.buttons[1]?.pressed) activeInputs.push('O');
+                if (pad.buttons[2]?.pressed) activeInputs.push('Square');
+                if (pad.buttons[3]?.pressed) activeInputs.push('Triangle');
+
+                // 2. Bumpery L1 / R1
+                setPressed('b-left', pad.buttons[4]?.pressed);
+                setPressed('b-right', pad.buttons[5]?.pressed);
+                if (pad.buttons[4]?.pressed) activeInputs.push('L1');
+                if (pad.buttons[5]?.pressed) activeInputs.push('R1');
+
+                // 3. Triggery L2 / R2
+                const valL2 = pad.buttons[6]?.value ?? (pad.buttons[6]?.pressed ? 1 : 0);
+                const valR2 = pad.buttons[7]?.value ?? (pad.buttons[7]?.pressed ? 1 : 0);
+                const tL = document.getElementById('t-left');
+                const tR = document.getElementById('t-right');
+                if (tL) {
+                    tL.classList.toggle('pressed', valL2 > 0.1);
+                    tL.style.opacity = valL2 > 0.05 ? valL2 : '';
+                }
+                if (tR) {
+                    tR.classList.toggle('pressed', valR2 > 0.1);
+                    tR.style.opacity = valR2 > 0.05 ? valR2 : '';
+                }
+                if (valL2 > 0.1) activeInputs.push(`L2(${(valL2*100).toFixed(0)}%)`);
+                if (valR2 > 0.1) activeInputs.push(`R2(${(valR2*100).toFixed(0)}%)`);
+
+                // 4. Create / Options (Share / Start)
+                setPressed('btn-back', pad.buttons[8]?.pressed);
+                setPressed('btn-start', pad.buttons[9]?.pressed);
+                setPressed('btn-meta', pad.buttons[16]?.pressed);
+                if (pad.buttons[8]?.pressed) activeInputs.push('Create/Share');
+                if (pad.buttons[9]?.pressed) activeInputs.push('Options');
+
+                // 5. Wciśnięcie gałek L3 / R3
+                const sL = document.getElementById('stick-left');
+                const sR = document.getElementById('stick-right');
+                if (sL) sL.classList.toggle('pressed', !!pad.buttons[10]?.pressed);
+                if (sR) sR.classList.toggle('pressed', !!pad.buttons[11]?.pressed);
+                if (pad.buttons[10]?.pressed) activeInputs.push('L3');
+                if (pad.buttons[11]?.pressed) activeInputs.push('R3');
+
+                // 6. D-PAD - Pełne wsparcie dla wszystkich trybów (XInput buttons, POV Hat, Axes)
+                let dpadUp = !!pad.buttons[12]?.pressed;
+                let dpadDown = !!pad.buttons[13]?.pressed;
+                let dpadLeft = !!pad.buttons[14]?.pressed;
+                let dpadRight = !!pad.buttons[15]?.pressed;
+
+                // Sprawdzamy czy D-Pad nie jest przesyłany jako POV Hat Switch na którejś z osi
+                for (let a = 0; a < pad.axes.length; a++) {
+                    const axVal = pad.axes[a];
+                    // POV Hat Switch (zwykle -1.0 .. 1.0 z krokami co ~0.2857)
+                    if (a >= 4 && Math.abs(axVal) > 0.01 && Math.abs(axVal) <= 1.05) {
+                        const v = Math.round(axVal * 100) / 100;
+                        if (v >= -1.02 && v <= -0.95) { dpadUp = true; } // -1.0: Góra
+                        else if (v >= -0.75 && v <= -0.65) { dpadUp = true; dpadRight = true; } // -0.71: Góra-Prawo
+                        else if (v >= -0.45 && v <= -0.38) { dpadRight = true; } // -0.43: Prawo
+                        else if (v >= -0.18 && v <= -0.10) { dpadDown = true; dpadRight = true; } // -0.14: Dół-Prawo
+                        else if (v >= 0.10 && v <= 0.18) { dpadDown = true; } // 0.14: Dół
+                        else if (v >= 0.38 && v <= 0.46) { dpadDown = true; dpadLeft = true; } // 0.43: Dół-Lewo
+                        else if (v >= 0.67 && v <= 0.75) { dpadLeft = true; } // 0.71: Lewo
+                        else if (v >= 0.95 && v <= 1.02) { dpadUp = true; dpadLeft = true; } // 1.0: Góra-Lewo
+                    }
+                }
+
+                // Sprawdzamy osie kierunkowe (jeśli kontroler mapuje D-pad jako oddzielną parę osi)
+                if (!dpadUp && !dpadDown && !dpadLeft && !dpadRight) {
+                    // Sprawdzamy osie od 4 w górę (osie 0-3 to lewy/prawy analog)
+                    for (let a = 4; a + 1 < pad.axes.length; a += 2) {
+                        const hVal = pad.axes[a];
+                        const vVal = pad.axes[a+1];
+                        if (Math.abs(hVal) > 0.6) {
+                            if (hVal < -0.6) dpadLeft = true;
+                            if (hVal > 0.6) dpadRight = true;
+                        }
+                        if (Math.abs(vVal) > 0.6) {
+                            if (vVal < -0.6) dpadUp = true;
+                            if (vVal > 0.6) dpadDown = true;
+                        }
+                    }
+                }
+
+                setPressed('dpad-up', dpadUp);
+                setPressed('dpad-down', dpadDown);
+                setPressed('dpad-left', dpadLeft);
+                setPressed('dpad-right', dpadRight);
+
+                if (dpadUp) activeInputs.push('D-Up');
+                if (dpadDown) activeInputs.push('D-Down');
+                if (dpadLeft) activeInputs.push('D-Left');
+                if (dpadRight) activeInputs.push('D-Right');
+
+                // 7. Wychylenie gałek analogowych (Axes 0,1 oraz 2,3)
+                const deadzone = 0.12;
+                const ax0 = Math.abs(pad.axes[0] || 0) > deadzone ? pad.axes[0] : 0;
+                const ax1 = Math.abs(pad.axes[1] || 0) > deadzone ? pad.axes[1] : 0;
+                const ax2 = Math.abs(pad.axes[2] || 0) > deadzone ? pad.axes[2] : 0;
+                const ax3 = Math.abs(pad.axes[3] || 0) > deadzone ? pad.axes[3] : 0;
+
+                const offLX = ax0 * STICK_OFFSET;
+                const offLY = ax1 * STICK_OFFSET;
+                const offRX = ax2 * STICK_OFFSET;
+                const offRY = ax3 * STICK_OFFSET;
+
+                if (sL) {
+                    sL.style.marginLeft = offLX + 'px';
+                    sL.style.marginTop = offLY + 'px';
+                    sL.style.transform = `rotateX(${-offLY}deg) rotateY(${offLX}deg)`;
+                }
+                if (sR) {
+                    sR.style.marginLeft = offRX + 'px';
+                    sR.style.marginTop = offRY + 'px';
+                    sR.style.transform = `rotateX(${-offRY}deg) rotateY(${offRX}deg)`;
+                }
+
+                debug.textContent = activeInputs.length > 0 ? `Wciśnięte: ${activeInputs.join(', ')}` : 'Wciśnij dowolny przycisk...';
+
+            } else {
+                dot.classList.remove('active');
+                status.textContent = 'Oczekiwanie na pad (naciśnij dowolny przycisk)...';
+                debug.textContent = 'Brak połączonego kontrolera';
+            }
+
+            requestAnimationFrame(pollGamepad);
+        }
+
+        function setPressed(id, isPressed) {
+            const el = document.getElementById(id);
+            if (el) {
+                if (isPressed) el.classList.add('pressed');
+                else el.classList.remove('pressed');
+            }
+        }
+
+        // Interaktywne testowanie myszką (kliknięcie / przytrzymanie przycisku)
+        document.querySelectorAll('.button, .face, .trigger, .bumper, .back, .start, .stick').forEach(el => {
+            el.addEventListener('mousedown', () => el.classList.add('pressed'));
+            el.addEventListener('mouseup', () => el.classList.remove('pressed'));
+            el.addEventListener('mouseleave', () => el.classList.remove('pressed'));
+        });
+
+        // Testowanie klawiaturą
+        const keyMap = {
+            'ArrowUp': 'dpad-up', 'ArrowDown': 'dpad-down', 'ArrowLeft': 'dpad-left', 'ArrowRight': 'dpad-right',
+            'w': 'dpad-up', 's': 'dpad-down', 'a': 'dpad-left', 'd': 'dpad-right',
+            'i': 'btn-y', 'k': 'btn-a', 'j': 'btn-x', 'l': 'btn-b',
+            'q': 'b-left', 'e': 'b-right', '1': 't-left', '3': 't-right'
+        };
+        window.addEventListener('keydown', (e) => {
+            const id = keyMap[e.key] || keyMap[e.key.toLowerCase()];
+            if (id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('pressed');
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            const id = keyMap[e.key] || keyMap[e.key.toLowerCase()];
+            if (id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('pressed');
+            }
+        });
+
+        window.addEventListener('gamepadconnected', () => {
+            console.log('Gamepad connected!');
+        });
+
+        requestAnimationFrame(pollGamepad);
+    </script>
+</body>
+</html>
